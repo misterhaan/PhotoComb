@@ -120,4 +120,7 @@
   <data name="ExportUnavailable" xml:space="preserve">
     <value>Export requires a camera name and date taken</value>
   </data>
+  <data name="FolderNotFound" xml:space="preserve">
+    <value>The folder “{0}” could not be found. Please select another folder.</value>
+  </data>
 </root>

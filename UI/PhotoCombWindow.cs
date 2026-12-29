@@ -134,18 +134,33 @@ namespace au.Applications.PhotoComb.UI {
 		/// Scans the specified folder path.
 		/// </summary>
 		/// <param name="path">Full folder path to scan</param>
-		private async Task ScanFolder(string path) {
+		/// <param name="folderNode">Folder tree node to refresh when the selection changes.</param>
+		private async Task ScanFolder(string path, TreeNode folderNode = null) {
 			_lv.Items.Clear();
 			_lblFolder.Text = Labels.Loading;
-			_lv.BeginUpdate();
 			List<Task> metadataTasks = [];
-			foreach(ICameraFileInfo cfi in _files.ScanDirectory(path)) {
-				ListViewItem lvi = new(new string[] { cfi.Name, cfi.SortableName, cfi.ErrorMessage }, (int)cfi.Metadata.Type);
-				metadataTasks.Add(UpdateWithMetadataAsync(lvi, cfi));
-				_lv.Items.Add(lvi);
+			bool folderMissing = false;
+			_lv.BeginUpdate();
+			try {
+				foreach(ICameraFileInfo cfi in _files.ScanDirectory(path)) {
+					ListViewItem lvi = new(new string[] { cfi.Name, cfi.SortableName, cfi.ErrorMessage }, (int)cfi.Metadata.Type);
+					metadataTasks.Add(UpdateWithMetadataAsync(lvi, cfi));
+					_lv.Items.Add(lvi);
+				}
+				if(folderNode != null)
+					ShowSubFolderTree(path, folderNode, new DirectoryInfo(path));
+			} catch(DirectoryNotFoundException) {
+				folderMissing = true;
+			} finally {
+				_lv.EndUpdate();
 			}
-			_lv.EndUpdate();
-			_settings.LastSourceDir = _lblFolder.Text = path;
+			_lblFolder.Text = path;
+			if(folderMissing) {
+				_lv.Items.Clear();
+				folderNode?.Nodes.Clear();
+				MessageBox.Show(this, string.Format(Messages.FolderNotFound, path), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			} else
+				_settings.LastSourceDir = path;
 			_tsTimestamp.Enabled = _tsModel.Enabled = _tsRename.Enabled = _tsExport.Enabled = _lv.Items.Count > 0;
 			_tsTimestampCamera.Visible = _tsModelCamera.Visible = _files.CameraNames.Count > 0;
 			await Task.WhenAll(metadataTasks).ConfigureAwait(false);
@@ -346,11 +361,8 @@ namespace au.Applications.PhotoComb.UI {
 			}
 		}
 
-		private async void TvFolders_AfterSelect(object sender, TreeViewEventArgs e) {
-			Task scan = ScanFolder(_tvFolders.SelectedNode.FullPath);
-			ShowSubFolderTree(_tvFolders.SelectedNode.FullPath, _tvFolders.SelectedNode, new DirectoryInfo(_tvFolders.SelectedNode.FullPath));
-			await scan.ConfigureAwait(false);
-		}
+		private async void TvFolders_AfterSelect(object sender, TreeViewEventArgs e)
+			=> await ScanFolder(e.Node.FullPath, e.Node).ConfigureAwait(false);
 
 		/// <summary>
 		/// Enable or disable buttons that act on the selection based on whether
