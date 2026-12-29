@@ -68,5 +68,14 @@ namespace au.Applications.PhotoComb.UI {
                 return ResourceManager.GetString("ExportUnavailable", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The folder “{0}” could not be found. Please select another folder.
+        /// </summary>
+        internal static string FolderNotFound {
+            get {
+                return ResourceManager.GetString("FolderNotFound", resourceCulture);
+            }
+        }
     }
 }
